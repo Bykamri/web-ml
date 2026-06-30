@@ -1,4 +1,4 @@
-{% load static %}
+{% load static idr %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -192,8 +192,19 @@
           class="w-full mt-1.5 py-[13px] px-[18px] rounded-lg bg-ink text-paper font-semibold text-[15px] hover:bg-ink-deep active:scale-[0.99] transition-all">
           Cari rute belajar
         </button>
+
+        <!-- {% if has_viz %}
+        <a href="{% url 'recommender:visualisasi' %}"
+           class="flex items-center justify-center gap-2 w-full mt-3 py-[11px] rounded-lg border-2 border-gold text-gold font-semibold text-[14px] hover:bg-gold/10 active:scale-[0.99] transition-all">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M0 11l2-4 4 1 3-7 3 5 2-1 2 6H0z"/>
+          </svg>
+          Lihat visualisasi KNN
+        </a>
+        {% endif %} -->
+
         <p class="text-center font-mono text-[11px] text-on-paper-muted mt-3">
-          Model: K-Nearest Neighbor &middot; metric cosine &middot; K=20
+          Model: K-Nearest Neighbor &middot; metric cosine &middot; K=25
         </p>
       </form>
     </section>
@@ -210,7 +221,7 @@
         <p class="font-mono text-[13px] text-on-paper-muted mt-5 mb-7">
           Topik <strong class="text-on-paper font-semibold">{{ query.topic }}</strong> &middot;
           {{ query.hours_per_day|floatformat:"-2" }} jam/hari &middot;
-          budget Rp{{ query.budget_min|floatformat:"0" }}&ndash;Rp{{ query.budget_max|floatformat:"0" }}
+          budget Rp{{ query.budget_min|idr }}&ndash;Rp{{ query.budget_max|idr }}
         </p>
 
         <ol class="list-none m-0 pl-1.5">
@@ -222,12 +233,14 @@
             </div>
             <div class="bg-white border border-on-paper/10 rounded-xl p-[18px_20px] border-l-2 border-gold shadow-[0_10px_26px_-16px_rgba(227,162,60,0.55)]"
                  style="border: 1.5px solid #E3A23C; box-shadow: 0 10px 26px -16px rgba(227,162,60,0.55)">
-              <p class="font-mono text-[11px] uppercase tracking-[0.06em] text-gold-deep mb-1.5">Anchor Course</p>
+              <p class="font-mono text-[11px] uppercase tracking-[0.06em] text-gold-deep mb-1.5">
+                Anchor Course &middot; {{ result.anchor.level }}
+              </p>
               <h3 class="font-serif font-medium text-[18px] leading-snug text-on-paper mb-1">{{ result.anchor.title }}</h3>
               <p class="text-[13.5px] text-on-paper-muted mb-3.5">{{ result.anchor.lecturer }}</p>
               <dl class="flex flex-wrap gap-x-[18px] gap-y-1 mb-2">
                 <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Level</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{{ result.anchor.level }}</dd></div>
-                <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Harga</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{% if result.anchor.price == 0 %}Gratis{% else %}Rp{{ result.anchor.price|floatformat:"0" }}{% endif %}</dd></div>
+                <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Harga</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{% if result.anchor.price == 0 %}Gratis{% else %}Rp{{ result.anchor.price|idr }}{% endif %}</dd></div>
                 <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Durasi</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{{ result.anchor.duration_minutes }} mnt</dd></div>
                 <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Estimasi</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">&sim;{{ result.anchor.estimated_days }} hari</dd></div>
                 {% if result.anchor.rating %}<div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Rating</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{{ result.anchor.rating }}&#9733;</dd></div>{% endif %}
@@ -252,7 +265,7 @@
               <p class="text-[13.5px] text-on-paper-muted mb-3.5">{{ course.lecturer }}</p>
               <dl class="flex flex-wrap gap-x-[18px] gap-y-1 mb-2">
                 <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Level</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{{ course.level }}</dd></div>
-                <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Harga</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{% if course.price == 0 %}Gratis{% else %}Rp{{ course.price|floatformat:"0" }}{% endif %}</dd></div>
+                <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Harga</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{% if course.price == 0 %}Gratis{% else %}Rp{{ course.price|idr }}{% endif %}</dd></div>
                 <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Durasi</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{{ course.duration_minutes }} mnt</dd></div>
                 <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Estimasi</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">&sim;{{ course.estimated_days }} hari</dd></div>
                 {% if course.rating %}<div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Rating</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{{ course.rating }}&#9733;</dd></div>{% endif %}

@@ -1,0 +1,352 @@
+{% load static idr %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visualisasi KNN &mdash; Rekomendasi Course</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Fraunces','Georgia','serif'],
+            sans:  ['Work Sans','system-ui','sans-serif'],
+            mono:  ['IBM Plex Mono','monospace'],
+          },
+          colors: {
+            ink:              '#16213A',
+            'ink-deep':       '#0F1830',
+            paper:            '#FAF3E4',
+            'paper-dim':      '#F1E8D4',
+            gold:             '#E3A23C',
+            'gold-deep':      '#B97C24',
+            sage:             '#6FA98B',
+            clay:             '#C9603F',
+            'on-ink':         '#F2EFE6',
+            muted:            '#9AA6C2',
+            'on-paper':       '#20283F',
+            'on-paper-muted': '#5B6378',
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Work Sans', system-ui, sans-serif; background-image: radial-gradient(circle at 12% 8%, rgba(227,162,60,0.10), transparent 38%), radial-gradient(circle at 88% 92%, rgba(111,169,139,0.10), transparent 42%); }
+    h1,h2,h3 { font-family: 'Fraunces', Georgia, serif; }
+  </style>
+</head>
+<body class="bg-ink text-on-ink min-h-screen">
+
+  <!-- Header -->
+  <header class="border-b border-white/10 sticky top-0 z-10 bg-ink/80 backdrop-blur-sm">
+    <div class="max-w-6xl mx-auto px-7 py-3 flex items-center justify-between">
+      <p class="font-mono text-xs text-muted tracking-widest uppercase">
+        Kelompok 2 &middot; Machine Learning &middot; Teknik Informatika &middot; Untag Surabaya
+      </p>
+      <a href="{% url 'recommender:index' %}" class="font-mono text-xs text-gold hover:text-gold-deep transition-colors">
+        &larr; Kembali ke rekomendasi
+      </a>
+    </div>
+  </header>
+
+  {% if no_data %}
+  <div class="max-w-6xl mx-auto px-7 py-24 text-center">
+    <p class="font-mono text-xs text-gold uppercase tracking-widest mb-4">Tidak ada data</p>
+    <h1 class="font-serif text-3xl font-medium text-on-ink mb-4">Belum ada hasil untuk divisualisasikan</h1>
+    <p class="text-muted mb-8">Kamu perlu mengisi form rekomendasi terlebih dahulu.</p>
+    <a href="{% url 'recommender:index' %}" class="inline-block bg-gold text-ink-deep font-semibold px-6 py-3 rounded-xl hover:bg-gold-deep transition-colors">
+      Isi form rekomendasi
+    </a>
+  </div>
+
+  {% else %}
+
+  <!-- Hero -->
+  <div class="max-w-6xl mx-auto px-7 pt-12 pb-8">
+    <p class="font-mono text-xs text-gold uppercase tracking-widest mb-3">Visualisasi KNN</p>
+    <h1 class="font-serif font-medium text-on-ink leading-tight mb-3" style="font-size:clamp(28px,4vw,44px)">
+      Di mana kamu duduk di antara {{ course_count }} course?
+    </h1>
+    <p class="text-muted max-w-2xl text-[16px] leading-relaxed">
+      Topik <strong class="text-on-ink">{{ query.topic }}</strong> &middot;
+      {{ query.hours_per_day }} jam/hari &middot;
+      Level {{ query.level }} &middot;
+      Budget Rp{{ query.budget_min|idr }}&ndash;Rp{{ query.budget_max|idr }}
+    </p>
+  </div>
+
+  <main class="max-w-6xl mx-auto px-7 pb-20 space-y-8">
+
+    <!-- Row 1: Spider + Course list -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Spider / Radar Chart — semua course sebagai dataset -->
+      <div class="lg:col-span-2 bg-ink-deep border border-white/10 rounded-2xl p-6">
+        <h2 class="font-serif text-lg font-medium text-on-ink mb-1">Profil Course &mdash; Spider Chart</h2>
+        <p class="text-muted text-xs font-mono mb-5">
+          Setiap axis dinormalisasi 0–100 dari pool course yang ditemukan.
+          Garis putus-putus = titik query kamu.
+        </p>
+        <div class="relative" style="height:380px">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Daftar course -->
+      <div class="bg-ink-deep border border-white/10 rounded-2xl p-6 overflow-y-auto" style="max-height:480px">
+        <h2 class="font-serif text-lg font-medium text-on-ink mb-4">Course yang ditemukan</h2>
+        <ol class="space-y-3">
+          {% for c in courses %}
+          <li class="flex gap-3 items-start">
+            <span class="flex-none font-mono text-[11px] {% if forloop.first %}text-gold bg-gold/10{% else %}text-muted bg-white/5{% endif %} rounded-full w-6 h-6 flex items-center justify-center shrink-0 mt-0.5">
+              {% if forloop.first %}★{% else %}{{ forloop.counter }}{% endif %}
+            </span>
+            <div>
+              <p class="text-on-ink text-sm leading-snug">{{ c.title|truncatechars:50 }}</p>
+              <p class="font-mono text-[11px] text-muted mt-0.5">
+                {{ c.level }} &middot;
+                {% if c.price == 0 %}Gratis{% else %}Rp{{ c.price|idr }}{% endif %} &middot;
+                {{ c.duration_minutes }} mnt
+              </p>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+    </div>
+
+    <!-- Row 2: Scatter — Durasi vs Estimasi Hari -->
+    <div class="bg-ink-deep border border-white/10 rounded-2xl p-6">
+      <h2 class="font-serif text-lg font-medium text-on-ink mb-1">Kedekatan KNN &mdash; Durasi vs Estimasi Hari</h2>
+      <p class="text-muted text-xs font-mono mb-5">
+        <span class="text-white/30">●</span> Seluruh pool ({{ pool_count }} course) &middot;
+        <span class="text-gold">◆</span> Titik query &middot;
+        <span class="text-gold">●</span> Anchor &middot;
+        <span class="text-sage">●</span> 25 hasil KNN &middot;
+        Garis putus = jarak ke query
+      </p>
+      <div class="relative" style="height:420px">
+        <canvas id="scatterChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Row 3: Bar — Estimasi hari -->
+    <div class="bg-ink-deep border border-white/10 rounded-2xl p-6">
+      <h2 class="font-serif text-lg font-medium text-on-ink mb-1">Estimasi Hari Penyelesaian</h2>
+      <p class="text-muted text-xs font-mono mb-5">
+        Berdasarkan {{ query.hours_per_day }} jam/hari. Urutan sesuai jalur belajar.
+      </p>
+      <div class="relative" style="height:{{ course_count|add:2|add:0 }}px; min-height:320px">
+        <canvas id="barChart"></canvas>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-white/10 py-6 pb-12">
+    <div class="max-w-6xl mx-auto px-7">
+      <p class="font-mono text-[12.5px] text-muted">
+        Sistem Rekomendasi Course (KNN) &mdash; Kelompok 2: Afrizal, Armelia Jenifer Fay, Peter Jerroll Sugondo.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const radarDatasets = {{ radar_datasets_json|safe }};
+    const scatterRaw    = {{ scatter_data_json|safe }};
+
+    Chart.defaults.color       = '#9AA6C2';
+    Chart.defaults.borderColor = 'rgba(255,255,255,0.08)';
+    Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+
+    /* ── 1. Radar Chart — satu dataset per course ── */
+    new Chart(document.getElementById('radarChart'), {
+      type: 'radar',
+      data: {
+        labels: ['Level', 'Harga', 'Durasi', 'Rating'],
+        datasets: radarDatasets,
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          r: {
+            min: 0, max: 100,
+            ticks: { stepSize: 25, font: { size: 10 }, color: '#5B6378', backdropColor: 'transparent' },
+            grid:  { color: 'rgba(255,255,255,0.08)' },
+            pointLabels: { color: '#F2EFE6', font: { size: 13, family: "'Fraunces', Georgia, serif" } },
+            angleLines: { color: 'rgba(255,255,255,0.1)' },
+          }
+        },
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 10 } } },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}` } }
+        }
+      }
+    });
+
+    /* ── 2. Scatter — Durasi vs Estimasi Hari + garis putus ke query ── */
+    const poolRaw    = {{ pool_scatter_json|safe }};
+    const queryPt    = {{ query_point_json|safe }};
+    const anchorData = scatterRaw.filter(d => d.isAnchor);
+    const pathData   = scatterRaw.filter(d => !d.isAnchor);
+    const poolBg     = poolRaw.filter(d => !d.selected);
+
+    // Plugin: gambar garis putus-putus dari titik query ke setiap KNN course
+    const dashedLinesPlugin = {
+      id: 'dashedLines',
+      afterDatasetsDraw(chart) {
+        const { ctx, scales: { x, y } } = chart;
+        if (!queryPt || queryPt.x == null) return;
+        const qx = x.getPixelForValue(queryPt.x);
+        const qy = y.getPixelForValue(queryPt.y);
+
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1;
+
+        // Garis ke path courses (sage/hijau)
+        ctx.strokeStyle = 'rgba(111,169,139,0.45)';
+        pathData.forEach(d => {
+          ctx.beginPath();
+          ctx.moveTo(qx, qy);
+          ctx.lineTo(x.getPixelForValue(d.x), y.getPixelForValue(d.y));
+          ctx.stroke();
+        });
+
+        // Garis ke anchor (gold, lebih tebal)
+        ctx.strokeStyle = 'rgba(227,162,60,0.70)';
+        ctx.lineWidth = 1.5;
+        anchorData.forEach(d => {
+          ctx.beginPath();
+          ctx.moveTo(qx, qy);
+          ctx.lineTo(x.getPixelForValue(d.x), y.getPixelForValue(d.y));
+          ctx.stroke();
+        });
+
+        ctx.restore();
+      }
+    };
+
+    new Chart(document.getElementById('scatterChart'), {
+      type: 'scatter',
+      plugins: [dashedLinesPlugin],
+      data: {
+        datasets: [
+          {
+            label: 'Learning Path (KNN)',
+            data: pathData.map(d => ({ x: d.x, y: d.y, meta: d })),
+            backgroundColor: 'rgba(111,169,139,0.80)',
+            borderColor: '#6FA98B',
+            borderWidth: 1.5,
+            pointRadius: 6,
+            pointHoverRadius: 9,
+            order: 2,
+          },
+          {
+            label: 'Anchor Course (KNN)',
+            data: anchorData.map(d => ({ x: d.x, y: d.y, meta: d })),
+            backgroundColor: 'rgba(227,162,60,0.95)',
+            borderColor: '#E3A23C',
+            borderWidth: 2,
+            pointRadius: 8,
+            pointStyle: 'rectRot',
+            pointHoverRadius: 11,
+            order: 1,
+          },
+          {
+            label: 'Titik Query (KNN center)',
+            data: queryPt && queryPt.x != null ? [{ x: queryPt.x, y: queryPt.y }] : [],
+            backgroundColor: 'rgba(255,255,255,1)',
+            borderColor: '#FFFFFF',
+            borderWidth: 2,
+            pointRadius: 8,
+            pointStyle: 'crossRot',
+            pointHoverRadius: 11,
+            order: 0,
+          },
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            title: { display: true, text: 'Durasi (menit)', color: '#9AA6C2' },
+            grid: { color: 'rgba(255,255,255,0.06)' },
+            ticks: { callback: v => v + ' mnt' },
+          },
+          y: {
+            title: { display: true, text: 'Estimasi (hari)', color: '#9AA6C2' },
+            grid: { color: 'rgba(255,255,255,0.06)' },
+            ticks: { callback: v => '~' + v + ' hari' },
+          }
+        },
+        plugins: {
+          legend: { labels: { boxWidth: 10, padding: 14, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              title: () => '',
+              label: ctx => {
+                const m = ctx.raw.meta;
+                if (!m) return ` Query point: ${ctx.raw.x} mnt, ~${ctx.raw.y} hari`;
+                return [
+                  ' ' + (m.label || m.title || '-'),
+                  ` Durasi  : ${m.duration} mnt`,
+                  ` Estimasi: ~${ctx.raw.y} hari`,
+                  m.level_name ? ` Level   : ${m.level_name}` : (m.level ? ` Level   : ${m.level}` : ''),
+                  m.rating ? ` Rating  : ${m.rating}★` : '',
+                ].filter(Boolean);
+              },
+            }
+          }
+        }
+      }
+    });
+
+    /* ── 3. Bar Chart — Estimasi hari, tinggi dinamis ── */
+    const barH = Math.max(320, scatterRaw.length * 30 + 40);
+    document.querySelector('#barChart').parentElement.style.height = barH + 'px';
+
+    new Chart(document.getElementById('barChart'), {
+      type: 'bar',
+      data: {
+        labels: scatterRaw.map(d => d.label),
+        datasets: [{
+          label: 'Estimasi hari',
+          data: scatterRaw.map(d => d.est),
+          backgroundColor: scatterRaw.map((d, i) => i === 0 ? 'rgba(227,162,60,0.85)' : 'rgba(111,169,139,0.60)'),
+          borderColor:     scatterRaw.map((d, i) => i === 0 ? '#E3A23C' : '#6FA98B'),
+          borderWidth: 1.5,
+          borderRadius: 5,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
+        scales: {
+          x: {
+            title: { display: true, text: 'Hari', color: '#9AA6C2' },
+            grid: { color: 'rgba(255,255,255,0.06)' },
+          },
+          y: { ticks: { font: { size: 10 } }, grid: { display: false } }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ` ~${ctx.raw} hari` } }
+        }
+      }
+    });
+  </script>
+
+  {% endif %}
+</body>
+</html>
