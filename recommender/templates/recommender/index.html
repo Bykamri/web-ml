@@ -244,7 +244,7 @@
           <!-- Learning path -->
           {% for course in result.learning_path %}
           <li class="relative pl-[52px] pb-[30px] {% if not forloop.last %}trail-line{% endif %}">
-            <div class="absolute left-0 top-0 w-9 h-9 rounded-full bg-paper-dim border-2 border-on-paper/20 text-on-paper-muted flex items-center justify-center font-mono text-[13px] font-semibold z-10">
+            <div class="absolute left-0 top-0 w-9 h-9 rounded-full bg-paper-dim border-2 border-on-paper/20 text-on-paper-muted flex items-center justify-center font-mono text-[13px] font-semibold z-0">
               {{ forloop.counter|add:"1" }}
             </div>
             <div class="bg-white border border-on-paper/10 rounded-xl p-[18px_20px]">
