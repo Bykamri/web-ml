@@ -1,0 +1,101 @@
+1. 2D Game Development
+2. 3D & Animation
+4. 3D Game Development
+5. 3D Modeling
+6. 3D Printing
+7. AI Agents & Agentic AI
+8. AI Content Generation
+9. ASP.NET Core
+10. AWS Certified AI Practitioner
+11. AWS Certified Cloud Practitioner
+12. AWS Certified Developer - Associate
+13. AWS Certified Solutions Architect - Associate
+14. AZ-104: Microsoft Azure Administrator Associate
+15. AZ-900: Microsoft Azure Fundamentals
+16. Ableton Live
+17. Accounting
+18. Accounting & Bookkeeping
+19. Acrylic Painting
+20. Adobe After Effects
+21. Adobe Illustrator
+22. Adobe InDesign
+23. Adobe Lightroom
+24. Adobe Photoshop
+25. Adobe Premiere Pro
+26. Affiliate Marketing
+28. Algorithmic Trading
+29. Amazon AWS
+30. Android Development
+31. Angular
+32. Anti-Money Laundering (AML)
+33. Apple
+34. Architectural Design
+35. Artificial Intelligence (AI)
+36. Artificial Intelligence Governance Professional (AIGP)
+37. Arts & Crafts
+38. Astrology
+39. Audio Engineering
+40. AutoCAD
+41. Autodesk Fusion
+42. Banking
+43. Bass Guitar
+45. Beauty & Makeup
+46. Big Data
+47. Blender
+48. Bookkeeping
+49. Branding
+50. Breathing Techniques
+51. Business
+52. Business Analysis
+53. Business Analytics & Intelligence
+54. Business Fundamentals
+55. Business Law
+56. Business Strategy
+57. C# (programming language)
+58. C++ (programming language)
+59. Calculus
+60. Canva
+61. CapCut
+62. Career Development
+64. Chartered Financial Analyst (CFA)
+65. ChatGPT
+66. Chess
+67. Cisco Certified Network Associate (CCNA)
+68. Civil Engineering
+69. Claude AI
+70. Claude Code
+71. Coaching
+72. Cognitive Behavioral Therapy (CBT)
+73. Color Grading
+74. Commercial Photography
+75. Communication
+76. Communication Skills
+77. CompTIA A+
+78. CompTIA Network+
+79. CompTIA Security+
+80. Compliance
+81. Confidence
+82. Content Marketing
+83. Copywriting
+84. Corporate Finance
+85. Creative Writing
+86. Creativity
+87. Cryptocurrency
+88. Cryptocurrency & Blockchain
+89. Cybersecurity
+91. DaVinci Resolve
+92. Dance
+93. Dart (programming language)
+94. Data Analysis
+95. Data Modeling
+96. Data Science
+97. Database Design & Development
+98. Day Trading
+99. Deep Learning
+100. Design
+101. Design Tools
+102. DevOps
+103. Development
+104. Digital Camera Functionality
+203. JavaScript
+405. Affinity Designer

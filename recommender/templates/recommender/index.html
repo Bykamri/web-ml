@@ -1,0 +1,330 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rute Belajar &mdash; Rekomendasi Course KNN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif:  ['Fraunces', 'Georgia', 'serif'],
+            sans:   ['Work Sans', 'system-ui', 'sans-serif'],
+            mono:   ['IBM Plex Mono', 'monospace'],
+          },
+          colors: {
+            ink:            '#16213A',
+            'ink-deep':     '#0F1830',
+            paper:          '#FAF3E4',
+            'paper-dim':    '#F1E8D4',
+            gold:           '#E3A23C',
+            'gold-deep':    '#B97C24',
+            sage:           '#6FA98B',
+            clay:           '#C9603F',
+            'on-ink':       '#F2EFE6',
+            muted:          '#9AA6C2',
+            'on-paper':     '#20283F',
+            'on-paper-muted': '#5B6378',
+          },
+          boxShadow: {
+            panel: '0 18px 40px -22px rgba(15,24,48,0.55)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Work Sans', system-ui, sans-serif; background-image: radial-gradient(circle at 12% 8%, rgba(227,162,60,0.10), transparent 38%), radial-gradient(circle at 88% 92%, rgba(111,169,139,0.10), transparent 42%); }
+    h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; }
+    select, input { outline: none; }
+    select:focus, input:focus { box-shadow: 0 0 0 3px rgba(227,162,60,0.25); }
+    .trail-line::before {
+      content: '';
+      position: absolute;
+      left: 1.125rem;
+      top: 2.25rem;
+      bottom: -0.5rem;
+      border-left: 2.5px dotted rgba(32,40,63,0.28);
+    }
+  </style>
+</head>
+<body class="bg-ink text-on-ink min-h-screen">
+
+  <!-- Header -->
+  <header class="border-b border-white/10 sticky top-0 z-10 bg-ink/80 backdrop-blur-sm">
+    <div class="max-w-6xl mx-auto px-7 py-3">
+      <p class="font-mono text-xs text-muted tracking-widest uppercase">
+        Kelompok 2 &middot; Machine Learning &middot; Teknik Informatika &middot; Untag Surabaya
+      </p>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <div class="max-w-6xl mx-auto px-7 pt-16 pb-12">
+    <p class="font-mono text-xs text-gold uppercase tracking-widest mb-4">Sistem Rekomendasi</p>
+    <h1 class="font-serif font-medium text-on-ink leading-none mb-5" style="font-size: clamp(34px,5vw,56px); letter-spacing:-0.01em; max-width:14ch">
+      Rute belajar yang&nbsp;<em class="italic text-gold">dihitung</em>,<br>bukan ditebak.
+    </h1>
+    <p class="text-muted max-w-2xl leading-relaxed text-[17px]">
+      Empat angka tentang dirimu &mdash; topik, jam belajar per hari, level, dan budget &mdash;
+      diubah jadi satu titik di peta course. Algoritma K-Nearest Neighbor lalu mencari
+      course terdekat: satu <strong class="text-on-ink font-semibold">Anchor Course</strong> untuk memulai, dan beberapa
+      course lanjutan sebagai jalur belajarmu.
+    </p>
+  </div>
+
+  <!-- Main layout -->
+  <main class="max-w-6xl mx-auto px-7 pb-20 grid grid-cols-1 lg:grid-cols-5 gap-7 items-start">
+
+    <!-- Form Panel -->
+    <section class="lg:col-span-2 bg-paper text-on-paper rounded-2xl shadow-panel p-8 sticky top-14"
+             aria-labelledby="form-heading">
+
+      <h2 id="form-heading" class="font-serif font-medium text-[22px] mb-1 pb-3.5 border-b-2 border-gold inline-block">
+        Titik mulaimu
+      </h2>
+
+      {% if form.non_field_errors %}
+        <div class="mt-4 bg-clay/10 border border-clay/40 rounded-xl px-4 py-3 mb-2">
+          {% for error in form.non_field_errors %}
+            <p class="text-clay text-sm">{{ error }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" novalidate id="rec-form" class="mt-5">
+        {% csrf_token %}
+
+        <!-- Topik -->
+        <div class="mb-[18px]">
+          <label for="id_topic" class="block text-[13px] font-semibold text-on-paper-muted mb-1.5">
+            {{ form.topic.label }}
+          </label>
+          <select name="{{ form.topic.html_name }}" id="id_topic"
+            class="w-full border border-on-paper/20 rounded-lg px-3 py-[11px] bg-white text-on-paper text-[15px] focus:border-gold-deep transition-colors">
+            {% for val, label in form.topic.field.choices %}
+              <option value="{{ val }}" {% if form.topic.value == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          {% if form.topic.errors %}
+            <p class="text-clay text-xs mt-1">{{ form.topic.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Jam per hari -->
+        <div class="mb-[18px]">
+          <label for="{{ form.hours_per_day.id_for_label }}" class="block text-[13px] font-semibold text-on-paper-muted mb-1.5">
+            {{ form.hours_per_day.label }}
+          </label>
+          <input type="number" name="{{ form.hours_per_day.html_name }}" id="{{ form.hours_per_day.id_for_label }}"
+            step="0.25" min="0.25" max="16"
+            value="{{ form.hours_per_day.value|default:'2' }}"
+            placeholder="contoh: 2"
+            class="w-full border border-on-paper/20 rounded-lg px-3 py-[11px] bg-white text-on-paper text-[15px] focus:border-gold-deep transition-colors">
+          {% if form.hours_per_day.errors %}
+            <p class="text-clay text-xs mt-1">{{ form.hours_per_day.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Level -->
+        <div class="mb-[18px]">
+          <label for="{{ form.level.id_for_label }}" class="block text-[13px] font-semibold text-on-paper-muted mb-1.5">
+            {{ form.level.label }}
+          </label>
+          <select name="{{ form.level.html_name }}" id="{{ form.level.id_for_label }}"
+            class="w-full border border-on-paper/20 rounded-lg px-3 py-[11px] bg-white text-on-paper text-[15px] focus:border-gold-deep transition-colors">
+            {% for val, label in form.level.field.choices %}
+              <option value="{{ val }}" {% if form.level.value == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          {% if form.level.errors %}
+            <p class="text-clay text-xs mt-1">{{ form.level.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <!-- Budget -->
+        <div class="grid grid-cols-2 gap-3 mb-6">
+          <div>
+            <label for="id_budget_min_display" class="block text-[13px] font-semibold text-on-paper-muted mb-1.5">
+              {{ form.budget_min.label }}
+            </label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-on-paper-muted text-sm font-mono">Rp</span>
+              <input type="text" id="id_budget_min_display"
+                value="{{ form.budget_min.value|default:'0' }}"
+                placeholder="0"
+                inputmode="numeric"
+                class="w-full border border-on-paper/20 rounded-lg pl-9 pr-3 py-[11px] bg-white text-on-paper text-[14px] font-mono focus:border-gold-deep transition-colors">
+              <input type="hidden" name="{{ form.budget_min.html_name }}" id="{{ form.budget_min.id_for_label }}"
+                value="{{ form.budget_min.value|default:'0' }}">
+            </div>
+            {% if form.budget_min.errors %}
+              <p class="text-clay text-xs mt-1">{{ form.budget_min.errors.0 }}</p>
+            {% endif %}
+          </div>
+          <div>
+            <label for="id_budget_max_display" class="block text-[13px] font-semibold text-on-paper-muted mb-1.5">
+              {{ form.budget_max.label }}
+            </label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-on-paper-muted text-sm font-mono">Rp</span>
+              <input type="text" id="id_budget_max_display"
+                value="{{ form.budget_max.value|default:'300000' }}"
+                placeholder="300.000"
+                inputmode="numeric"
+                class="w-full border border-on-paper/20 rounded-lg pl-9 pr-3 py-[11px] bg-white text-on-paper text-[14px] font-mono focus:border-gold-deep transition-colors">
+              <input type="hidden" name="{{ form.budget_max.html_name }}" id="{{ form.budget_max.id_for_label }}"
+                value="{{ form.budget_max.value|default:'300000' }}">
+            </div>
+            {% if form.budget_max.errors %}
+              <p class="text-clay text-xs mt-1">{{ form.budget_max.errors.0 }}</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <button type="submit"
+          class="w-full mt-1.5 py-[13px] px-[18px] rounded-lg bg-ink text-paper font-semibold text-[15px] hover:bg-ink-deep active:scale-[0.99] transition-all">
+          Cari rute belajar
+        </button>
+        <p class="text-center font-mono text-[11px] text-on-paper-muted mt-3">
+          Model: K-Nearest Neighbor &middot; metric cosine &middot; K=20
+        </p>
+      </form>
+    </section>
+
+    <!-- Result Panel -->
+    <section class="lg:col-span-3 bg-paper text-on-paper rounded-2xl shadow-panel p-8 min-h-[420px]"
+             aria-labelledby="result-heading">
+
+      <h2 id="result-heading" class="font-serif font-medium text-[22px] mb-1 pb-3.5 border-b-2 border-gold inline-block">
+        Jalur belajarmu
+      </h2>
+
+      {% if result %}
+        <p class="font-mono text-[13px] text-on-paper-muted mt-5 mb-7">
+          Topik <strong class="text-on-paper font-semibold">{{ query.topic }}</strong> &middot;
+          {{ query.hours_per_day|floatformat:"-2" }} jam/hari &middot;
+          budget Rp{{ query.budget_min|floatformat:"0" }}&ndash;Rp{{ query.budget_max|floatformat:"0" }}
+        </p>
+
+        <ol class="list-none m-0 pl-1.5">
+
+          <!-- Anchor Course -->
+          <li class="relative pl-[52px] pb-[30px] trail-line">
+            <div class="absolute left-0 top-0 w-9 h-9 rounded-full bg-gold border-2 border-gold-deep text-ink-deep flex items-center justify-center font-mono text-[11px] font-semibold tracking-tight z-10">
+              ★
+            </div>
+            <div class="bg-white border border-on-paper/10 rounded-xl p-[18px_20px] border-l-2 border-gold shadow-[0_10px_26px_-16px_rgba(227,162,60,0.55)]"
+                 style="border: 1.5px solid #E3A23C; box-shadow: 0 10px 26px -16px rgba(227,162,60,0.55)">
+              <p class="font-mono text-[11px] uppercase tracking-[0.06em] text-gold-deep mb-1.5">Anchor Course</p>
+              <h3 class="font-serif font-medium text-[18px] leading-snug text-on-paper mb-1">{{ result.anchor.title }}</h3>
+              <p class="text-[13.5px] text-on-paper-muted mb-3.5">{{ result.anchor.lecturer }}</p>
+              <dl class="flex flex-wrap gap-x-[18px] gap-y-1 mb-2">
+                <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Level</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{{ result.anchor.level }}</dd></div>
+                <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Harga</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{% if result.anchor.price == 0 %}Gratis{% else %}Rp{{ result.anchor.price|floatformat:"0" }}{% endif %}</dd></div>
+                <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Durasi</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{{ result.anchor.duration_minutes }} mnt</dd></div>
+                <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Estimasi</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">&sim;{{ result.anchor.estimated_days }} hari</dd></div>
+                {% if result.anchor.rating %}<div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Rating</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{{ result.anchor.rating }}&#9733;</dd></div>{% endif %}
+              </dl>
+              {% if result.anchor.url %}
+                <a href="{{ result.anchor.url }}" target="_blank" rel="noopener"
+                   class="inline-block mt-1.5 text-[13px] font-semibold text-sage no-underline hover:underline">
+                  Lihat course &rarr;
+                </a>
+              {% endif %}
+            </div>
+          </li>
+
+          <!-- Learning path -->
+          {% for course in result.learning_path %}
+          <li class="relative pl-[52px] pb-[30px] {% if not forloop.last %}trail-line{% endif %}">
+            <div class="absolute left-0 top-0 w-9 h-9 rounded-full bg-paper-dim border-2 border-on-paper/20 text-on-paper-muted flex items-center justify-center font-mono text-[13px] font-semibold z-10">
+              {{ forloop.counter|add:"1" }}
+            </div>
+            <div class="bg-white border border-on-paper/10 rounded-xl p-[18px_20px]">
+              <h3 class="font-serif font-medium text-[18px] leading-snug text-on-paper mb-1">{{ course.title }}</h3>
+              <p class="text-[13.5px] text-on-paper-muted mb-3.5">{{ course.lecturer }}</p>
+              <dl class="flex flex-wrap gap-x-[18px] gap-y-1 mb-2">
+                <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Level</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{{ course.level }}</dd></div>
+                <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Harga</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{% if course.price == 0 %}Gratis{% else %}Rp{{ course.price|floatformat:"0" }}{% endif %}</dd></div>
+                <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Durasi</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{{ course.duration_minutes }} mnt</dd></div>
+                <div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Estimasi</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">&sim;{{ course.estimated_days }} hari</dd></div>
+                {% if course.rating %}<div class="min-w-[64px]"><dt class="text-[10.5px] uppercase tracking-[0.05em] text-on-paper-muted mb-0.5">Rating</dt><dd class="font-mono text-[14px] font-medium text-on-paper m-0">{{ course.rating }}&#9733;</dd></div>{% endif %}
+              </dl>
+              {% if course.url %}
+                <a href="{{ course.url }}" target="_blank" rel="noopener"
+                   class="inline-block mt-1.5 text-[13px] font-semibold text-sage no-underline hover:underline">
+                  Lihat course &rarr;
+                </a>
+              {% endif %}
+            </div>
+          </li>
+          {% endfor %}
+
+        </ol>
+
+      {% elif form.is_bound %}
+        <div class="mt-5 border border-dashed border-on-paper/20 rounded-xl p-9 text-on-paper-muted text-[15px]">
+          <p>Rute belum bisa dihitung. Periksa pesan di samping, lalu coba lagi.</p>
+        </div>
+      {% else %}
+        <div class="mt-5 border border-dashed border-on-paper/20 rounded-xl p-9 text-on-paper-muted text-[15px]">
+          <p class="font-mono text-[11px] uppercase tracking-[0.06em] text-gold-deep mb-2">Belum ada rute</p>
+          <p>Isi titik mulaimu di sebelah kiri. Begitu dikirim, KNN akan menempatkan
+            dirimu di antara ribuan course dan menggambar jalur dari course yang
+            paling dekat.</p>
+        </div>
+      {% endif %}
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 py-6 pb-12">
+    <div class="max-w-6xl mx-auto px-7">
+      <p class="font-mono text-[12.5px] text-muted">
+        Sistem Rekomendasi Course (KNN) &mdash; Kelompok 2: Afrizal, Armelia Jenifer Fay, Peter Jerroll Sugondo.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    function formatRibuan(value) {
+      const num = value.replace(/\D/g, '');
+      return num.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function setupBudgetInput(displayId, hiddenId) {
+      const display = document.getElementById(displayId);
+      const hidden  = document.getElementById(hiddenId);
+
+      if (display.value) {
+        const raw = display.value.replace(/\D/g, '');
+        display.value = formatRibuan(raw);
+        hidden.value  = raw;
+      }
+
+      display.addEventListener('input', function () {
+        const raw = this.value.replace(/\D/g, '');
+        this.value  = formatRibuan(raw);
+        hidden.value = raw || '0';
+      });
+
+      display.addEventListener('blur', function () {
+        if (!this.value) { this.value = '0'; hidden.value = '0'; }
+      });
+    }
+
+    setupBudgetInput('id_budget_min_display', 'id_budget_min');
+    setupBudgetInput('id_budget_max_display', 'id_budget_max');
+  </script>
+
+</body>
+</html>
