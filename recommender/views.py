@@ -1,5 +1,7 @@
 import json
+from urllib.parse import urlencode
 
+from django.urls import reverse
 from django.views.generic import FormView, TemplateView
 
 from .forms import RecommendationForm
@@ -27,19 +29,16 @@ class RecommendationView(FormView):
             context["result"] = result
             context["query"] = data
 
-            # Simpan ke session untuk halaman visualisasi
-            all_courses = [result.anchor] + list(result.learning_path)
-            self.request.session["viz_courses"] = all_courses
-            self.request.session["viz_query"] = {
-                "topic": data["topic"],
-                "hours_per_day": data["hours_per_day"],
-                "level": int(data["level"]),
+            # URL visualisasi pakai GET params — tidak butuh session
+            viz_params = urlencode({
+                "topic":      data["topic"],
+                "hours":      data["hours_per_day"],
+                "level":      int(data["level"]),
                 "budget_min": data["budget_min"],
                 "budget_max": data["budget_max"],
-            }
-            self.request.session["viz_pool"]        = getattr(result, "pool_scatter", [])
-            self.request.session["viz_query_point"] = getattr(result, "query_point", {})
-            context["has_viz"] = True
+            })
+            context["viz_url"]  = reverse("recommender:visualisasi") + "?" + viz_params
+            context["has_viz"]  = True
         except RecommendationError as exc:
             form.add_error(None, str(exc))
             context["form"] = form
@@ -52,7 +51,6 @@ class VisualisasiView(TemplateView):
     template_name = "recommender/visualisasi.html"
 
     def _normalize(self, values):
-        """Normalkan list ke rentang 0-100."""
         mn, mx = min(values), max(values)
         if mx == mn:
             return [50] * len(values)
@@ -60,14 +58,45 @@ class VisualisasiView(TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        courses     = self.request.session.get("viz_courses")
-        query       = self.request.session.get("viz_query")
-        pool        = self.request.session.get("viz_pool", [])
-        query_point = self.request.session.get("viz_query_point", {})
 
-        if not courses or not query:
+        # Baca query dari GET params (stateless — tidak butuh session/DB)
+        topic    = self.request.GET.get("topic", "").strip()
+        hours_s  = self.request.GET.get("hours", "")
+        level_s  = self.request.GET.get("level", "")
+        bmin_s   = self.request.GET.get("budget_min", "")
+        bmax_s   = self.request.GET.get("budget_max", "")
+
+        if not all([topic, hours_s, level_s, bmin_s, bmax_s]):
             ctx["no_data"] = True
             return ctx
+
+        try:
+            hours      = float(hours_s)
+            level      = int(level_s)
+            budget_min = int(bmin_s)
+            budget_max = int(bmax_s)
+        except (ValueError, TypeError):
+            ctx["no_data"] = True
+            return ctx
+
+        engine = get_engine()
+        try:
+            result = engine.recommend(
+                topik=topic,
+                jam_per_hari=hours,
+                level_user=level,
+                harga_min=budget_min,
+                harga_max=budget_max,
+            )
+        except RecommendationError:
+            ctx["no_data"] = True
+            return ctx
+
+        query       = {"topic": topic, "hours_per_day": hours, "level": level,
+                       "budget_min": budget_min, "budget_max": budget_max}
+        courses     = [result.anchor] + list(result.learning_path)
+        pool        = getattr(result, "pool_scatter", [])
+        query_point = getattr(result, "query_point", {})
 
         # --- Data mentah per course ---
         titles      = [c["title"][:40] + ("…" if len(c["title"]) > 40 else "") for c in courses]

@@ -22,8 +22,28 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
-from sklearn.neighbors import NearestNeighbors
-from sklearn.preprocessing import StandardScaler
+
+
+class _Scaler:
+    """Numpy-based StandardScaler (menggantikan sklearn untuk hemat bundle size)."""
+
+    def fit(self, arr: np.ndarray) -> "_Scaler":
+        self.mean_ = arr.mean(axis=0)
+        self.std_  = arr.std(axis=0)
+        self.std_[self.std_ == 0] = 1.0
+        return self
+
+    def transform(self, arr) -> np.ndarray:
+        return (np.array(arr, dtype=float) - self.mean_) / self.std_
+
+
+def _cosine_knn(X: np.ndarray, q: np.ndarray, n: int) -> np.ndarray:
+    """Kembalikan indeks top-n baris X yang paling dekat ke q (cosine similarity)."""
+    norm_X = np.linalg.norm(X, axis=1, keepdims=True)
+    norm_X = np.where(norm_X == 0, 1e-10, norm_X)
+    norm_q = np.linalg.norm(q) or 1e-10
+    sims   = (X / norm_X) @ (q / norm_q)
+    return np.argsort(-sims)[:n]
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -103,7 +123,7 @@ class _RecommenderEngine:
         ))
 
         num_cols = [COL["duration"], COL["level"], COL["price"]]
-        scaler = StandardScaler().fit(work[num_cols])
+        scaler = _Scaler().fit(work[num_cols].values)
 
         self.df        = df
         self.work      = work
@@ -121,15 +141,13 @@ class _RecommenderEngine:
                  metric: str = GLOBAL_METRIC) -> pd.DataFrame:
         if subset.empty or n <= 0:
             return pd.DataFrame(columns=subset.columns if not subset.empty else self.num_cols)
-        n = min(n, len(subset))
-        q = self.scaler.transform(pd.DataFrame(
-            [[subset[COL["duration"]].median(), query_level, harga_mid]],
-            columns=self.num_cols,
-        ))
-        nn = NearestNeighbors(n_neighbors=n, metric=metric, algorithm="brute")
-        nn.fit(self.scaler.transform(subset[self.num_cols]))
-        _, ix = nn.kneighbors(q)
-        return subset.iloc[ix[0]]
+        n   = min(n, len(subset))
+        X   = self.scaler.transform(subset[self.num_cols].values)
+        q   = self.scaler.transform(
+            np.array([[subset[COL["duration"]].median(), query_level, harga_mid]])
+        )[0]
+        idx = _cosine_knn(X, q, n)
+        return subset.iloc[idx]
 
     # ------------------------------------------------------------------ #
     # Resolve topic
